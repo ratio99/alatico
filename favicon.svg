@@ -1,0 +1,7 @@
+<svg xmlns="http://w3.org" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#101828"/>
+  <circle cx="44" cy="18" r="8" fill="#FDE047"/>
+  <path d="M16 50 L32 22 L48 50 Z" fill="#DC2626"/>
+  <text x="32" y="46" font-family="sans-serif" font-weight="900" font-size="14" fill="#FFFFFF" text-anchor="middle">ÁTICO</text>
+</svg>
+

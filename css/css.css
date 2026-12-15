@@ -47,6 +47,7 @@
       backdrop-filter: blur(4px);
       display: none;
     }
+    
     #resetBtn:active { background: #ffd166; color: #3d348b; }
 
     @media (max-width: 520px) { .info { font-size: 10px; margin-top: 4px; } }

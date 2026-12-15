@@ -1,0 +1,17 @@
+{
+  "name": "¡Al Ático! - El juego",
+  "short_name": "¡Al Ático!",
+  "description": "¡No seas ROJO, ayúdala a llegar! Minijuego arcade.",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#101828",
+  "theme_color": "#101828",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
