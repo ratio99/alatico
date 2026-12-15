@@ -172,7 +172,7 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
     function shareScore() {
       const puntos = Math.floor(dist);
       // ← Cambia este texto de simulación cuando tengas el definitivo
-      const texto = `¡He aguantado ${puntos}m sin caerme en "${GAME_TITLE}"! (Mi récord: ${highScore}m) 🍌☕ ¿Superas mi marca?`;
+      const texto = `¡Solo ${puntos}m sin caerme en "${GAME_TITLE}"! (Mi récord: ${highScore}m) 🍌☕ ¿Tienes un Maserati?`;
 
       if (navigator.share) {
         navigator.share({
@@ -941,7 +941,7 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
 
       ctx.fillStyle = '#00f5d4';
       ctx.font = 'bold 20px monospace';
-      ctx.fillText('📤 COMPARTIR', W/2, b.y + b.h/2 + 7);
+      ctx.fillText('✉︎ COMPARTIR', W/2, b.y + b.h/2 + 7);
 
       // Aviso si se copió al portapapeles (en PC)
       if (shareFeedbackT > 0) {
