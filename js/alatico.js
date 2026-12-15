@@ -32,8 +32,8 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       HORIZON_Y: 560,
       PLAYER_BASE_Y: 640,
       PLAYER_Z: 0.12,
-      DIFFICULTY_START_DIST: 150, //de 50 a 150 o mas
-      DIFFICULTY_RAMP: 800, //de 250 a 800
+      DIFFICULTY_START_DIST: 15, //de 15 a 150 o mas
+      DIFFICULTY_RAMP: 180, //de 250 a 800
       SPAWN_MIN: 65, //mas o menos cafes y platanos
       SPAWN_MAX: 160, //mas o menos cafes y platanos
       APPROACH_BASE: 0.0035,
@@ -149,6 +149,8 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
     //del random de estrellas
     let starX= Math.random();
     let starY= Math.random();
+    //del boton compartir record
+    let shareFeedbackT = 0;
 
     // ---- Pantalla actual: 'start' | 'playing' | 'gameover' ----
     let screen = 'start';
@@ -159,6 +161,31 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
     //  BOTÓN ¡JUGAR! (rectángulo dibujado en el canvas)
     // ============================================================
     const PLAY_BTN = { x: W/2 - 110, y: 470+60, w: 220, h: 64 };
+    const SHARE_BTN = { x: W/2 - 105, y: 525, w: 210, h: 48 };
+
+    function hitShareBtn(clientX, clientY) {
+      const p = getCanvasPos(clientX, clientY);
+      return p.x >= SHARE_BTN.x && p.x <= SHARE_BTN.x + SHARE_BTN.w &&
+             p.y >= SHARE_BTN.y && p.y <= SHARE_BTN.y + SHARE_BTN.h;
+    }
+
+    function shareScore() {
+      const puntos = Math.floor(dist);
+      // ← Cambia este texto de simulación cuando tengas el definitivo
+      const texto = `¡He aguantado ${puntos}m sin caerme en "${GAME_TITLE}"! (Mi récord: ${highScore}m) 🍌☕ ¿Superas mi marca?`;
+
+      if (navigator.share) {
+        navigator.share({
+          title: GAME_TITLE,
+          text: texto
+        }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(texto).then(() => {
+          shareFeedbackT = 120; // Muestra aviso de "Texto copiado" durante 2 segundos
+        });
+      }
+    }
+
 
     // ============================================================
     //  PROYECCIÓN
@@ -230,9 +257,14 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       if (screen === 'start') {
         if (hitPlayBtn(e.clientX, e.clientY)) startGame();
       } else if (screen === 'gameover') {
-        reset();
+        if (hitShareBtn(e.clientX, e.clientY)) {
+          shareScore();
+        } else {
+          reset();
+        }
       }
     });
+
 
     resetBtn.addEventListener('click', (e) => { e.stopPropagation(); initAudio(); reset(); });
 
@@ -254,6 +286,12 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       if (screen === 'start' && hitPlayBtn(t.clientX, t.clientY)) {
         touchStartT = -1; // marca para no contar como tap de reinicio
         startGame();
+        return;
+      }
+      //game over y compartir
+       if (screen === 'gameover' && hitShareBtn(t.clientX, t.clientY)) {
+        touchStartT = -1; // Evita que al levantar el dedo reinicie el juego
+        shareScore();
         return;
       }
       if (CONFIG.LATERAL_MOVEMENT && !gameOver && screen === 'playing') {
@@ -306,6 +344,7 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       mouseF = 0; keyF = 0; keyLateral = 0;
       touchStartX = null; touchStartY = null; touchMoved = false;
       screen = 'playing';
+      shareFeedbackT = 0;
 
       loop();
     }
@@ -351,7 +390,7 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       const frases=["SEÑOR SÁNCHEZ, RELÁJESE","¡HIC!","¡BULO DEL CULO!","¡CHAO PESCADO!","¡HIJO DE FRUTA!","¡CAÑITAS!","¡ARRIBA EJPAÑA!","SE IBAN AMORIR IGUAL","¡GARRAPATAS!"]
       const sSign = Math.sign(Math.sin(walkCycle));
       if (sSign !== lastStep) { lastStep = sSign; playSound('step'); }
-      if (Math.random() < 0.0015 + diff01 * 0.006) { //cambia la frecuencia de los hipos
+      if (Math.random() < 0.005 + diff01 * 0.006) { //cambia la frecuencia de los hipos
         const ran=Math.floor(Math.random()*frases.length);
         console.log(ran);
         const interj = frases[ran];
@@ -361,7 +400,7 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
       }
 
       if (--spawnT <= 0) {
-        const type = Math.random() > 0.45 ? 'banana' : 'coffee';
+        const type = Math.random() > 0.28 ? 'banana' : 'coffee';
         items.push({ type, z: 0.02, lane: (Math.random() - 0.5) * 0.7 });
         const baseSpawn = CONFIG.SPAWN_MAX - diff01 * (CONFIG.SPAWN_MAX - CONFIG.SPAWN_MIN);
         spawnT = Math.floor(baseSpawn * (0.8 + Math.random() * 0.4));
@@ -531,7 +570,22 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
         ctx.fillStyle = '#e9b949';
         ctx.fillRect(W/2 - dashW/2, pr.y - dashH/2, dashW, dashH);
       }
-
+// =====================================================
+      //  ÍTEMS (CAFÉS Y PLÁTANOS)
+      // =====================================================
+      items.forEach(it => {
+        const pr = project(it.z);
+        const ix = W / 2 + it.lane * pr.halfW;
+        const iy = pr.y;
+        const img = IMAGES[it.type];
+        if (img) {
+          // pr.scale ya va de grande (cerca, z=0) a pequeño (horizonte, z=1)
+          const itemScale = pr.scale * 0.65;
+          const iw = img.width * itemScale;
+          const ih = img.height * itemScale;
+          ctx.drawImage(img, ix - iw / 2, iy - ih, iw, ih);
+        }
+      });
       // ============================================================
       //  5. BLOQUES DE EDIFICIOS ESTILO ILUSTRACIÓN (EN PERSPECTIVA)
       // ============================================================
@@ -854,25 +908,53 @@ const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2
     // ============================================================
     //  DRAW: GAME OVER
     // ============================================================
-    function drawGameOver() {
+     function drawGameOver() {
       ctx.fillStyle = 'rgba(10,10,18,0.85)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#e63946';
       ctx.font = 'bold 44px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('¡TE HAS', W/2, 260);
-      ctx.fillText('CAÍDO!', W/2, 310);
+      ctx.fillText('¡TE HAS', W/2, 240);
+      ctx.fillText('CAÍDO!', W/2, 290);
+
       ctx.fillStyle = '#fff';
       ctx.font = '22px monospace';
-      ctx.fillText(`Distancia: ${Math.floor(dist)} m`, W/2, 370);
+      ctx.fillText(`Distancia: ${Math.floor(dist)} m`, W/2, 350);
+
       ctx.fillStyle = isNewRecord ? '#00f5d4' : '#a2a8d3';
       ctx.font = 'bold 19px monospace';
-      ctx.fillText(isNewRecord ? '★ ¡NUEVO RÉCORD! ★' : `Mejor marca: ${highScore} m`, W/2, 415);
+      ctx.fillText(isNewRecord ? '★ ¡NUEVO RÉCORD! ★' : `Mejor marca: ${highScore} m`, W/2, 395);
+
       ctx.fillStyle = '#ffd166';
       ctx.font = '16px monospace';
-      ctx.fillText('[ TOCA o ESPACIO ]', W/2, 470);
+      ctx.fillText('[ TOCA o ESPACIO para repetir ]', W/2, 465);
+
+      // --- Botón COMPARTIR ---
+      const b = SHARE_BTN;
+      ctx.fillStyle = 'rgba(0, 245, 212, 0.18)';
+      ctx.strokeStyle = '#00f5d4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(b.x, b.y, b.w, b.h, 10) : ctx.rect(b.x, b.y, b.w, b.h);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#00f5d4';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText('📤 COMPARTIR', W/2, b.y + b.h/2 + 7);
+
+      // Aviso si se copió al portapapeles (en PC)
+      if (shareFeedbackT > 0) {
+        shareFeedbackT--;
+        ctx.fillStyle = '#ffd166';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText('¡Texto copiado al portapapeles!', W/2, b.y + b.h + 26);
+        requestAnimationFrame(draw);
+      }
+
       ctx.textAlign = 'left';
     }
+
 
     // ============================================================
     //  DRAW PRINCIPAL
